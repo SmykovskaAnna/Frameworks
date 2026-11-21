@@ -1,0 +1,43 @@
+@baseUrl = http://127.0.0.1:8000/api
+@name = Anna
+@email = anna-laravel-rest@example.com
+@password = password123
+
+### Products without token (401 expected)
+GET {{baseUrl}}/products
+
+### Register a Client (run once; 201 expected)
+# @name register
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "name": "{{name}}",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login (run after registration; 200 and a token expected)
+# @name login
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Client can read products (200 expected; run Login first)
+GET {{baseUrl}}/products
+Authorization: Bearer {{login.response.body.token}}
+
+### Client cannot create products (403 expected; run Login first)
+POST {{baseUrl}}/products
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Test",
+  "description": "Test product",
+  "price": 10
+}

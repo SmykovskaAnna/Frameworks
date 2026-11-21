@@ -6,6 +6,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class ProductController
 {
@@ -34,6 +35,7 @@ class ProductController
      * @return JsonResponse
      */
     #[Route('/products', name: 'get_products', methods: [Request::METHOD_GET])]
+    #[IsGranted('ROLE_CLIENT')]
     public function getProducts(): JsonResponse
     {
         return new JsonResponse(['data' => self::PRODUCTS], Response::HTTP_OK);
@@ -44,6 +46,7 @@ class ProductController
      * @return JsonResponse
      */
     #[Route('/products/{id}', name: 'get_product_item', methods: [Request::METHOD_GET])]
+    #[IsGranted('ROLE_CLIENT')]
     public function getProductItem(string $id): JsonResponse
     {
         $product = $this->getProductItemById(self::PRODUCTS, $id);
@@ -56,6 +59,7 @@ class ProductController
     }
 
     #[Route('/products', name: 'post_products', methods: [Request::METHOD_POST])]
+    #[IsGranted('ROLE_MANAGER')]
     public function createProject(Request $request): JsonResponse
     {
         $requestData = json_decode($request->getContent(), true);
@@ -77,6 +81,7 @@ class ProductController
      * @return JsonResponse
      */
     #[Route('/products/{id}', name: 'put_product', methods: [Request::METHOD_PUT])]
+    #[IsGranted('ROLE_MANAGER')]
     public function updateProduct(Request $request, string $id): JsonResponse
     {
         $requestData = json_decode($request->getContent(), true);
@@ -105,6 +110,7 @@ class ProductController
      * @return JsonResponse
      */
     #[Route('/products/{id}', name: 'delete_product', methods: [Request::METHOD_DELETE])]
+    #[IsGranted('ROLE_ADMIN')]
     public function deleteProduct(string $id): JsonResponse
     {
         $product = $this->getProductItemById(self::PRODUCTS, $id);

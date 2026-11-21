@@ -12,8 +12,12 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::resource('exhibits', ExhibitController::class);
-Route::resource('exhibitions', ExhibitionController::class);
-Route::resource('visitors', VisitorController::class);
-Route::resource('tickets', TicketController::class);
-Route::resource('exhibition-exhibits', ExhibitionExhibitController::class);
+Route::middleware(['jwt'])->group(function () {
+    foreach (['exhibits' => ExhibitController::class, 'exhibitions' => ExhibitionController::class,
+        'visitors' => VisitorController::class, 'tickets' => TicketController::class,
+        'exhibition-exhibits' => ExhibitionExhibitController::class] as $uri => $controller) {
+        Route::resource($uri, $controller)->only(['index', 'show']);
+        Route::resource($uri, $controller)->only(['create', 'store', 'edit', 'update'])->middleware('role:Manager');
+        Route::resource($uri, $controller)->only(['destroy'])->middleware('role:Admin');
+    }
+});

@@ -10,11 +10,13 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/exhibit')]
 final class ExhibitController extends AbstractController
 {
     #[Route(name: 'app_exhibit_index', methods: ['GET'])]
+    #[IsGranted("ROLE_CLIENT")]
     public function index(Request $request, ExhibitRepository $exhibitRepository): Response
     {
         $query = $exhibitRepository->createQueryBuilder('x');
@@ -48,6 +50,7 @@ final class ExhibitController extends AbstractController
     }
 
     #[Route('/new', name: 'app_exhibit_new', methods: ['GET', 'POST'])]
+    #[IsGranted("ROLE_MANAGER")]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
         $exhibit = new Exhibit();
@@ -68,6 +71,7 @@ final class ExhibitController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_exhibit_show', methods: ['GET'])]
+    #[IsGranted("ROLE_CLIENT")]
     public function show(Exhibit $exhibit): Response
     {
         return $this->render('exhibit/show.html.twig', [
@@ -76,6 +80,7 @@ final class ExhibitController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_exhibit_edit', methods: ['GET', 'POST'])]
+    #[IsGranted("ROLE_MANAGER")]
     public function edit(Request $request, Exhibit $exhibit, EntityManagerInterface $entityManager): Response
     {
         $form = $this->createForm(ExhibitType::class, $exhibit);
@@ -94,6 +99,7 @@ final class ExhibitController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_exhibit_delete', methods: ['POST'])]
+    #[IsGranted("ROLE_ADMIN")]
     public function delete(Request $request, Exhibit $exhibit, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$exhibit->getId(), $request->getPayload()->getString('_token'))) {

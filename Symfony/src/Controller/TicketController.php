@@ -10,11 +10,13 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/ticket')]
 final class TicketController extends AbstractController
 {
     #[Route(name: 'app_ticket_index', methods: ['GET'])]
+    #[IsGranted("ROLE_CLIENT")]
     public function index(Request $request, TicketRepository $ticketRepository): Response
     {
         $query = $ticketRepository->createQueryBuilder('x');
@@ -51,6 +53,7 @@ final class TicketController extends AbstractController
     }
 
     #[Route('/new', name: 'app_ticket_new', methods: ['GET', 'POST'])]
+    #[IsGranted("ROLE_MANAGER")]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
         $ticket = new Ticket();
@@ -71,6 +74,7 @@ final class TicketController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_ticket_show', methods: ['GET'])]
+    #[IsGranted("ROLE_CLIENT")]
     public function show(Ticket $ticket): Response
     {
         return $this->render('ticket/show.html.twig', [
@@ -79,6 +83,7 @@ final class TicketController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_ticket_edit', methods: ['GET', 'POST'])]
+    #[IsGranted("ROLE_MANAGER")]
     public function edit(Request $request, Ticket $ticket, EntityManagerInterface $entityManager): Response
     {
         $form = $this->createForm(TicketType::class, $ticket);
@@ -97,6 +102,7 @@ final class TicketController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_ticket_delete', methods: ['POST'])]
+    #[IsGranted("ROLE_ADMIN")]
     public function delete(Request $request, Ticket $ticket, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$ticket->getId(), $request->getPayload()->getString('_token'))) {
