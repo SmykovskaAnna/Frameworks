@@ -5,7 +5,6 @@ namespace App\Controller;
 use App\Entity\Visitor;
 use App\Form\VisitorType;
 use App\Repository\VisitorRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,44 +18,30 @@ final class VisitorController extends AbstractController
     #[IsGranted("ROLE_CLIENT")]
     public function index(Request $request, VisitorRepository $visitorRepository): Response
     {
-        $query = $visitorRepository->createQueryBuilder('x');
-        if ($request->query->get('id') !== null && $request->query->get('id') !== '') {
-            $query->andWhere('x.id LIKE :id')->setParameter('id', '%' . $request->query->get('id') . '%');
-        }
-        if ($request->query->get('firstName') !== null && $request->query->get('firstName') !== '') {
-            $query->andWhere('x.firstName LIKE :firstName')->setParameter('firstName', '%' . $request->query->get('firstName') . '%');
-        }
-        if ($request->query->get('lastName') !== null && $request->query->get('lastName') !== '') {
-            $query->andWhere('x.lastName LIKE :lastName')->setParameter('lastName', '%' . $request->query->get('lastName') . '%');
-        }
-        if ($request->query->get('email') !== null && $request->query->get('email') !== '') {
-            $query->andWhere('x.email LIKE :email')->setParameter('email', '%' . $request->query->get('email') . '%');
-        }
+        $filters = $request->query->all();
         $itemsPerPage = max(1, min(100, $request->query->getInt('itemsPerPage', 10)));
         $page = max(1, $request->query->getInt('page', 1));
-        $total = (clone $query)->select('COUNT(x.id)')->getQuery()->getSingleScalarResult();
-        $items = $query->setFirstResult(($page - 1) * $itemsPerPage)->setMaxResults($itemsPerPage)->getQuery()->getResult();
+        $result = $visitorRepository->findPage($filters, $page, $itemsPerPage);
 
         return $this->render('visitor/index.html.twig', [
-            'visitors' => $items,
-            'filters' => $request->query->all(),
+            'visitors' => $result['items'],
+            'filters' => $filters,
             'itemsPerPage' => $itemsPerPage,
             'page' => $page,
-            'totalPages' => max(1, (int) ceil($total / $itemsPerPage)),
+            'totalPages' => max(1, (int) ceil($result['total'] / $itemsPerPage)),
         ]);
     }
 
     #[Route('/new', name: 'app_visitor_new', methods: ['GET', 'POST'])]
     #[IsGranted("ROLE_MANAGER")]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, VisitorRepository $visitorRepository): Response
     {
         $visitor = new Visitor();
         $form = $this->createForm(VisitorType::class, $visitor);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($visitor);
-            $entityManager->flush();
+            $visitorRepository->save($visitor);
 
             return $this->redirectToRoute('app_visitor_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -78,13 +63,13 @@ final class VisitorController extends AbstractController
 
     #[Route('/{id}/edit', name: 'app_visitor_edit', methods: ['GET', 'POST'])]
     #[IsGranted("ROLE_MANAGER")]
-    public function edit(Request $request, Visitor $visitor, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Visitor $visitor, VisitorRepository $visitorRepository): Response
     {
         $form = $this->createForm(VisitorType::class, $visitor);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            $visitorRepository->save($visitor);
 
             return $this->redirectToRoute('app_visitor_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -97,11 +82,10 @@ final class VisitorController extends AbstractController
 
     #[Route('/{id}', name: 'app_visitor_delete', methods: ['POST'])]
     #[IsGranted("ROLE_ADMIN")]
-    public function delete(Request $request, Visitor $visitor, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Visitor $visitor, VisitorRepository $visitorRepository): Response
     {
         if ($this->isCsrfTokenValid('delete'.$visitor->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($visitor);
-            $entityManager->flush();
+            $visitorRepository->delete($visitor);
         }
 
         return $this->redirectToRoute('app_visitor_index', [], Response::HTTP_SEE_OTHER);

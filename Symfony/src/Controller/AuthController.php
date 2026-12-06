@@ -3,8 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\User;
-use App\Service\Jwt;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Repository\UserRepository;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,25 +17,20 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 class AuthController extends AbstractController
 {
     #[Route('/register', methods: ['POST'])]
-    public function register(Request $request, EntityManagerInterface $em, UserPasswordHasherInterface $hasher, Jwt $jwt): JsonResponse
+    public function register(Request $request, UserRepository $userRepository, UserPasswordHasherInterface $hasher, JWTTokenManagerInterface $jwt): JsonResponse
     {
         $data = json_decode($request->getContent(), true) ?? [];
         $email = filter_var($data['email'] ?? '', FILTER_VALIDATE_EMAIL);
-        if (!$email || strlen($data['password'] ?? '') < 8) return new JsonResponse(['message' => 'Valid email and password (8+ characters) are required.'], 422);
-        if ($em->getRepository(User::class)->findOneBy(['email' => $email])) return new JsonResponse(['message' => 'Email is already registered.'], 409);
+        $password = $data['password'] ?? null;
+        if (!$email || strlen($email) > 180 || !is_string($password) || strlen($password) < 8) {
+            return new JsonResponse(['message' => 'Valid email and password (8+ characters) are required.'], 422);
+        }
+        if ($userRepository->findOneBy(['email' => $email]) !== null) {
+            return new JsonResponse(['message' => 'Email is already registered.'], 409);
+        }
         $user = (new User())->setEmail($email)->setRole('Client');
-        $user->setPassword($hasher->hashPassword($user, $data['password']));
-        $em->persist($user);
-        $em->flush();
-        return new JsonResponse(['token' => $jwt->issue($email, $user->getRole()), 'role' => $user->getRole()], 201);
-    }
-
-    #[Route('/login', methods: ['POST'])]
-    public function login(Request $request, EntityManagerInterface $em, UserPasswordHasherInterface $hasher, Jwt $jwt): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true) ?? [];
-        $user = $em->getRepository(User::class)->findOneBy(['email' => $data['email'] ?? '']);
-        if (!$user || !$hasher->isPasswordValid($user, $data['password'] ?? '')) return new JsonResponse(['message' => 'Invalid credentials.'], 401);
-        return new JsonResponse(['token' => $jwt->issue($user->getEmail(), $user->getRole()), 'role' => $user->getRole(), 'expires_in' => 3600]);
+        $user->setPassword($hasher->hashPassword($user, $password));
+        $userRepository->save($user);
+        return new JsonResponse(['token' => $jwt->create($user), 'role' => $user->getRole()], 201);
     }
 }

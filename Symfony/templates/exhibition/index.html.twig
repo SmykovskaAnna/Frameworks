@@ -51,7 +51,6 @@
         </tbody>
     </table>
 
-    <a href="{{ path('app_exhibition_new') }}">Create new</a>
     <p>Сторінка {{ page }} з {{ totalPages }}</p>
     {% if page > 1 %}<a href="{{ path('app_exhibition_index', filters|merge({'page': page - 1, 'itemsPerPage': itemsPerPage})) }}">Попередня</a>{% endif %}
     {% if page < totalPages %}<a href="{{ path('app_exhibition_index', filters|merge({'page': page + 1, 'itemsPerPage': itemsPerPage})) }}">Наступна</a>{% endif %}

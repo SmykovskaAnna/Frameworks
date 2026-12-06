@@ -3,41 +3,18 @@
 namespace App\Repository;
 
 use App\Entity\ExhibitionExhibit;
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @extends ServiceEntityRepository<ExhibitionExhibit>
+ * @extends MuseumRepository<ExhibitionExhibit>
  */
-class ExhibitionExhibitRepository extends ServiceEntityRepository
+class ExhibitionExhibitRepository extends MuseumRepository
 {
+    protected const FILTER_FIELDS = ['id', 'displayOrder'];
+    protected const ASSOCIATION_FILTERS = ['exhibitionId' => 'exhibition', 'exhibitId' => 'exhibit'];
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ExhibitionExhibit::class);
     }
-
-//    /**
-//     * @return ExhibitionExhibit[] Returns an array of ExhibitionExhibit objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('e')
-//            ->andWhere('e.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('e.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?ExhibitionExhibit
-//    {
-//        return $this->createQueryBuilder('e')
-//            ->andWhere('e.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
 }

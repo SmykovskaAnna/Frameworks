@@ -15,24 +15,26 @@ security:
         dev:
             pattern: ^/(_profiler(/|$)|(_wdt|css|images|js)/)
             security: false
-        main:
-            lazy: true
+        login:
+            pattern: ^/api/auth/login$
             provider: users
             stateless: true
-            entry_point: App\Security\JwtAuthenticator
-            custom_authenticators:
-                - App\Security\JwtAuthenticator
-
-            # activate different ways to authenticate
-            # https://symfony.com/doc/current/security.html#the-firewall
-
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+            json_login:
+                check_path: app_auth_login
+                username_path: email
+                password_path: password
+                success_handler: lexik_jwt_authentication.handler.authentication_success
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+        main:
+            provider: users
+            stateless: true
+            jwt: ~
 
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
     access_control:
         - { path: ^/api/auth/(login|register)$, roles: PUBLIC_ACCESS }
+        - { path: ^/(exhibit|exhibition|visitor|ticket|products)(/|$), roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

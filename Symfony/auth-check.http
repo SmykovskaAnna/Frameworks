@@ -1,3 +1,7 @@
+# One-time local setup after configuring .env and running migrations:
+# php bin/console lexik:jwt:generate-keypair --skip-if-exists
+# Optional: set JWT_PASSPHRASE in .env.local before generating the keys.
+
 @baseUrl = http://127.0.0.1:8001
 @email = anna-rest-client@example.com
 @password = password123
@@ -35,4 +39,43 @@ Content-Type: application/json
   "name": "Test",
   "description": "Test product",
   "price": 10
+}
+
+### Without a JWT (401 expected)
+GET {{baseUrl}}/exhibition
+
+### Client can filter exhibitions (200 expected)
+GET {{baseUrl}}/exhibition?itemsPerPage=1&name=Museum
+Authorization: Bearer {{login.response.body.token}}
+
+### Client cannot create an exhibition (403 expected)
+POST {{baseUrl}}/exhibition
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Museum collection",
+  "description": "Exhibits from the permanent collection",
+  "startDate": "2026-12-10",
+  "endDate": "2026-12-20"
+}
+
+# @name managerLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "replace-with-local-password"
+}
+
+POST {{baseUrl}}/exhibition
+Authorization: Bearer {{managerLogin.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Museum collection",
+  "description": "Exhibits from the permanent collection",
+  "startDate": "2026-12-10",
+  "endDate": "2026-12-20"
 }
